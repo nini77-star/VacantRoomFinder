@@ -1,0 +1,122 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: classrooms
+// Fields:
+//   - building: string (required) - Name of the building
+//   - floor: number (required) - Floor number
+//   - roomNumber: string (required) - Room identifier
+//   - status: string (required, enum: ['vacant', 'occupied']) - Current status
+//   - lastUpdated: timestamp (required) - Last update time
+//
+// Collection: occupancyLogs
+// Fields:
+//   - classroomId: string (required) - Reference to classroom
+//   - status: string (required) - Status at that time
+//   - timestamp: timestamp (required) - Time of log
+//
+// Collection: users
+// Fields:
+//   - name: string (required)
+//   - email: string (required)
+//   - role: string (required, enum: ['admin', 'student', 'faculty'])
+//
+// Collection: bookings
+// Fields:
+//   - classroomId: string (required)
+//   - facultyId: string (required)
+//   - facultyName: string (required)
+//   - slot: string (required)
+//   - date: string (required, YYYY-MM-DD)
+//   - courseName: string (required)
+//   - timestamp: timestamp (required)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "nini007.who@gmail.com" ||
+         request.auth.token.email == "admin@sjt.edu" ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+
+    function isFaculty() {
+      return isAuthenticated() && 
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+         get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty');
+    }
+
+    function isValidClassroom(data) {
+      return data.building is string && data.building.size() > 0 && data.building.size() < 100 &&
+             data.floor is number &&
+             data.roomNumber is string && data.roomNumber.size() > 0 && data.roomNumber.size() < 20 &&
+             data.status in ['vacant', 'occupied'] &&
+             data.lastUpdated is timestamp;
+    }
+
+    function isValidUser(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.email is string && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$") &&
+             data.role in ['admin', 'student', 'faculty'] &&
+             (!('studentId' in data) || data.studentId is string) &&
+             (!('employeeId' in data) || data.employeeId is string);
+    }
+
+    function isValidBooking(data, isCreate) {
+      return data.classroomId is string &&
+             (isCreate ? data.facultyId == request.auth.uid : data.facultyId == resource.data.facultyId) &&
+             data.facultyName is string && data.facultyName.size() > 0 &&
+             data.slot is string &&
+             data.date is string && data.date.matches("^\\d{4}-\\d{2}-\\d{2}$") &&
+             data.courseName is string && data.courseName.size() > 0 && data.courseName.size() < 200 &&
+             data.status in ['pending', 'approved', 'rejected'] &&
+             data.timestamp is timestamp;
+    }
+
+    // Rules
+    
+    match /classrooms/{classroomId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAdmin() && isValidClassroom(request.resource.data);
+      allow delete: if isAdmin();
+    }
+    
+    match /occupancyLogs/{logId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin(); // Only system/admin can log
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isAuthenticated();
+      allow create: if isFaculty() && isValidBooking(request.resource.data, true) && request.resource.data.status == 'pending';
+      allow update: if isAdmin() && isValidBooking(request.resource.data, false);
+      allow delete: if isAdmin() || (isFaculty() && resource.data.facultyId == request.auth.uid && resource.data.status == 'pending');
+    }
+    
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && 
+                    (request.resource.data.role != 'admin' || isAdmin());
+      allow update: if isAuthenticated() && isOwner(userId) && isValidUser(request.resource.data) && 
+                    (request.resource.data.role == resource.data.role || 
+                     request.auth.token.email == "nini007.who@gmail.com" || 
+                     request.auth.token.email == "admin@sjt.edu");
+      allow delete: if isAdmin();
+    }
+  }
+}

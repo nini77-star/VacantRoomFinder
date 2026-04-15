@@ -1,0 +1,14 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+  --color-bg: #f5f5f5;
+  --color-ink: #1a1a1a;
+  --color-muted: #888;
+}
+
+@layer base {
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+  }
+}

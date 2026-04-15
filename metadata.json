@@ -1,0 +1,6 @@
+{
+  "name": "Smart Classroom Occupancy System",
+  "description": "An IoT-based system to monitor and display real-time classroom occupancy status within a university campus.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

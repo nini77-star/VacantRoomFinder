@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "Classroom": {
+      "title": "Classroom",
+      "description": "Represents a classroom and its current occupancy status.",
+      "type": "object",
+      "properties": {
+        "building": { "type": "string", "description": "Name of the building" },
+        "floor": { "type": "number", "description": "Floor number" },
+        "roomNumber": { "type": "string", "description": "Room identifier" },
+        "status": { "type": "string", "enum": ["vacant", "occupied"], "description": "Current occupancy status" },
+        "lastUpdated": { "type": "string", "format": "date-time", "description": "Last time the status was updated" }
+      },
+      "required": ["building", "floor", "roomNumber", "status", "lastUpdated"]
+    },
+    "OccupancyLog": {
+      "title": "Occupancy Log",
+      "description": "Historical log of occupancy changes.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string", "description": "Reference to the classroom" },
+        "status": { "type": "string", "enum": ["vacant", "occupied"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "status", "timestamp"]
+    },
+    "User": {
+      "title": "User",
+      "description": "System user with roles.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "role": { "type": "string", "enum": ["admin", "student", "faculty"] },
+        "studentId": { "type": "string" },
+        "employeeId": { "type": "string" }
+      },
+      "required": ["name", "email", "role"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "A room booking made by a faculty member.",
+      "type": "object",
+      "properties": {
+        "classroomId": { "type": "string" },
+        "facultyId": { "type": "string" },
+        "facultyName": { "type": "string" },
+        "slot": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "courseName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["classroomId", "facultyId", "facultyName", "slot", "date", "courseName", "status", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/classrooms/{classroomId}": {
+      "schema": "Classroom",
+      "description": "Collection of classrooms"
+    },
+    "/occupancyLogs/{logId}": {
+      "schema": "OccupancyLog",
+      "description": "Logs of occupancy changes"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles and roles"
+    },
+    "/bookings/{bookingId}": {
+      "schema": "Booking",
+      "description": "Room bookings"
+    }
+  }
+}
